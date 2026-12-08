@@ -38,7 +38,8 @@ public class SecurityConfig {
                                 "/api/admin/majors/**",
                                 "/api/admin/major-courses/**",
                                 "/api/admin/rooms/**",
-                                "/api/admin/semesters/**"
+                                "/api/admin/semesters/**",
+                                "/api/admin/sections/**"
                         ).authenticated()
 
                         // 2. Chỉ ADMIN mới được vào các API /api/admin/**
