@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
+import { getErrorMessage } from '../api/client.js'
+
+export default function LoginPage() {
+  const { user, login, logout } = useAuth()
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ username: '', password: '' })
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  if (user && user.role === 'student') {
+    return <Navigate to="/student/profile" replace />
+  }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setError('')
+
+    // Kiem tra nhanh o Frontend truoc khi goi Backend.
+    if (!form.username.trim()) {
+      setError('Vui lòng nhập tên đăng nhập')
+      return
+    }
+    if (!form.password) {
+      setError('Vui lòng nhập mật khẩu')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const logged = await login(form.username.trim(), form.password)
+      if (logged.role !== 'student') {
+        // Trang nay chi danh cho sinh vien; tai khoan admin dung giao dien quan tri.
+        logout()
+        setError('Tài khoản này không phải tài khoản sinh viên.')
+        return
+      }
+      navigate('/student/profile', { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="login-page">
+      <div className="login-hero">
+        <div className="hero-badge">Học viện Công nghệ Bưu chính Viễn thông</div>
+        <h1>Hệ thống đăng ký môn học theo tín chỉ</h1>
+        <p>
+          Sinh viên đăng nhập để xem hồ sơ, đăng ký lớp học phần, theo dõi lịch học
+          và kết quả học tập.
+        </p>
+        <ul className="hero-list">
+          <li>✔ Kiểm tra trùng lịch theo thứ, tiết và tuần học</li>
+          <li>✔ Chặn đăng ký khi chưa đạt môn tiên quyết</li>
+          <li>✔ Kiểm tra sĩ số lớp trước khi gửi đăng ký</li>
+        </ul>
+      </div>
+
+      <div className="login-card">
+        <h2>Đăng nhập</h2>
+        <p className="muted">Dùng tài khoản do nhà trường cấp</p>
+
+        <form onSubmit={submit} className="form">
+          {error && <div className="alert error">{error}</div>}
+          <label className="field">
+            <span>Tên đăng nhập / Mã sinh viên</span>
+            <input
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+              placeholder="Nhập mã sinh viên"
+              autoComplete="username"
+            />
+          </label>
+          <label className="field">
+            <span>Mật khẩu</span>
+            <input
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="Nhập mật khẩu"
+              autoComplete="current-password"
+            />
+          </label>
+          <button type="submit" className="btn primary block" disabled={loading}>
+            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          </button>
+        </form>
+
+        <p className="hint">Quên mật khẩu? Liên hệ phòng đào tạo để được cấp lại.</p>
+      </div>
+    </div>
+  )
+}
