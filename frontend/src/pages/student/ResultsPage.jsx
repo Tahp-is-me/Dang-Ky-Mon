@@ -27,8 +27,10 @@ export default function ResultsPage() {
   if (error) return <div className="alert error">{error}</div>
   if (!data) return null
 
+  // Backend tra { results, summary: { gpa, totalCredits, earnedCredits, debtCount, debtCourses } }.
+  const summary = data.summary || {}
   const results = data.results || []
-  const debtCourses = data.debtCourses || []
+  const debtCourses = summary.debtCourses || []
   const studiedCredits = results.reduce((sum, item) => sum + (item.credits || 0), 0)
 
   return (
@@ -36,12 +38,12 @@ export default function ResultsPage() {
       <div className="stats-grid four">
         <div className="stat card">
           <span>GPA hệ 10</span>
-          <strong>{calcGpa(results) ?? '—'}</strong>
+          <strong>{summary.gpa ?? calcGpa(results) ?? '—'}</strong>
           <small>theo tín chỉ đã có điểm</small>
         </div>
         <div className="stat card">
           <span>Tín chỉ đã đạt</span>
-          <strong>{data.passedCredits ?? 0}</strong>
+          <strong>{summary.earnedCredits ?? 0}</strong>
         </div>
         <div className="stat card">
           <span>Tín chỉ đã học</span>
@@ -49,7 +51,7 @@ export default function ResultsPage() {
         </div>
         <div className="stat card danger">
           <span>Số môn nợ</span>
-          <strong>{data.debtCount ?? 0}</strong>
+          <strong>{summary.debtCount ?? 0}</strong>
         </div>
       </div>
 

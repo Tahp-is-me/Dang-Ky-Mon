@@ -2,67 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
 import {
   cancelEnrollment,
-  getActiveSemester,
   getEnrollments,
-  getMajorByCode,
-  getMajorCourses,
-  getPrerequisites,
   getProfile,
-  getResults,
-  getSectionSchedules,
   getSections,
   registerSection
 } from '../../api/student.js'
 import {
   dayLabel,
   enrollmentStatusLabel,
-  formatDateTime,
-  isRegistrationOpen,
   overlaps,
   periodLabel,
   sectionStatusLabel,
   weekLabel
 } from '../../utils/format.js'
 
-/** Danh sach mon cua nganh, tra ve null neu khong doc duoc (de backend kiem tra). */
-async function getMajorCourseIds(majorCode) {
-  if (!majorCode) return null
-  try {
-    const major = await getMajorByCode(majorCode)
-    const rows = await getMajorCourses(major.id)
-    return new Set(rows.map((row) => row.course?.id).filter(Boolean))
-  } catch {
-    return null
-  }
-}
-
 /**
- * Gop du lieu cho tung lop hoc phan: lich hoc, mon tien quyet con thieu,
- * va lop co thuoc nganh cua sinh vien hay khong.
+ * Backend da tinh san cho tung lop: lich hoc (schedules), mon thuoc nganh (majorCourse),
+ * mon tien quyet con thieu (missingPrerequisites), da dang ky chua (enrolled).
  */
-async function loadCourses(semester, majorCode, passedCourseIds) {
-  if (!semester) return []
-  const sections = (await getSections(semester.id)).filter((section) => section.isPublic === 1)
-  const courseIds = [...new Set(sections.map((section) => section.courseId))]
-
-  const [scheduleLists, prerequisiteLists, majorCourseIds] = await Promise.all([
-    Promise.all(sections.map((section) => getSectionSchedules(section.id).catch(() => []))),
-    Promise.all(courseIds.map((courseId) => getPrerequisites(courseId).catch(() => []))),
-    getMajorCourseIds(majorCode)
-  ])
-
-  const schedules = new Map(sections.map((section, index) => [section.id, scheduleLists[index]]))
-  const prerequisites = new Map(courseIds.map((courseId, index) => [courseId, prerequisiteLists[index]]))
-
-  return sections.map((section) => ({
-    ...section,
-    schedules: schedules.get(section.id) || [],
-    inMajor: majorCourseIds ? majorCourseIds.has(section.courseId) : null,
-    missingPrerequisites: (prerequisites.get(section.courseId) || [])
-      .filter((item) => !passedCourseIds.has(item.prerequisiteCourseId))
-  }))
-}
-
 export default function RegisterPage() {
   const [courses, setCourses] = useState([])
   const [semester, setSemester] = useState(null)
@@ -77,18 +34,21 @@ export default function RegisterPage() {
     setLoading(true)
     setError('')
     try {
-      const [profile, myEnrollments, results] = await Promise.all([
-        getProfile(),
-        getEnrollments(),
-        getResults()
+      const profile = await getProfile()
+      const activeSemester = profile.activeSemesterId
+        ? {
+          id: profile.activeSemesterId,
+          semesterName: profile.activeSemesterName,
+          registrationOpen: profile.registrationOpen === true
+        }
+        : null
+      const [sections, myEnrollments] = await Promise.all([
+        activeSemester ? getSections(activeSemester.id) : Promise.resolve([]),
+        getEnrollments()
       ])
-      const passedCourseIds = new Set(
-        (results.results || []).filter((item) => item.status === 'passed').map((item) => item.courseId)
-      )
-      const activeSemester = await getActiveSemester().catch(() => null)
-      setEnrollments(myEnrollments || [])
       setSemester(activeSemester)
-      setCourses(await loadCourses(activeSemester, profile.majorCode, passedCourseIds))
+      setCourses((sections || []).filter((section) => section.isPublic === 1))
+      setEnrollments(myEnrollments || [])
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -100,44 +60,39 @@ export default function RegisterPage() {
     load()
   }, [])
 
-  const enrolledCourseIds = useMemo(
-    () => new Set(enrollments.map((item) => item.courseId)),
-    [enrollments]
-  )
-
   // Lich cua cac lop da dang ky, dung de kiem tra trung lich.
   const registeredSchedules = useMemo(
     () => courses
-      .filter((course) => enrolledCourseIds.has(course.courseId))
-      .flatMap((course) => course.schedules.map((schedule) => ({
+      .filter((course) => course.enrolled)
+      .flatMap((course) => (course.schedules || []).map((schedule) => ({
         ...schedule,
         sectionCode: course.sectionCode
       }))),
-    [courses, enrolledCourseIds]
+    [courses]
   )
 
-  const registrationOpen = isRegistrationOpen(semester)
+  const registrationOpen = semester?.registrationOpen === true
 
   /** Kiem tra tat ca rang buoc o Frontend truoc khi goi Backend. */
   const blockedReason = (course) => {
     if (!semester) return 'Chưa có học kỳ nào được kích hoạt.'
-    if (!registrationOpen) return 'Học kỳ hiện tại chưa mở hoặc đã đóng cổng đăng ký tín chỉ.'
+    if (!registrationOpen) return 'Học kỳ hiện tại chưa mở cổng đăng ký tín chỉ.'
     if (course.status !== 'open') {
       return `Lớp ${course.sectionCode} đang ở trạng thái "${sectionStatusLabel[course.status] || course.status}", không thể đăng ký.`
     }
-    if (course.inMajor === false) {
+    if (course.majorCourse === false) {
       return `Môn ${course.courseName} không thuộc chương trình đào tạo của ngành bạn.`
     }
-    if (course.missingPrerequisites.length > 0) {
-      return `Bạn chưa đạt môn tiên quyết: ${course.missingPrerequisites.map((item) => item.prerequisiteCourseCode).join(', ')}.`
+    if ((course.missingPrerequisites || []).length > 0) {
+      return `Bạn chưa đạt môn tiên quyết: ${course.missingPrerequisites.join(', ')}.`
     }
-    if (enrolledCourseIds.has(course.courseId)) {
+    if (course.enrolled) {
       return `Bạn đã đăng ký môn ${course.courseName} trong học kỳ này.`
     }
     if ((course.currentEnrollment ?? 0) >= (course.maxCapacity ?? 0)) {
       return `Lớp ${course.sectionCode} đã đủ sĩ số.`
     }
-    const conflict = course.schedules
+    const conflict = (course.schedules || [])
       .flatMap((schedule) => registeredSchedules.filter((item) => overlaps(schedule, item)))[0]
     if (conflict) {
       return `Lịch học trùng với lớp ${conflict.sectionCode} vào ${dayLabel(conflict.dayOfWeek)}, ${periodLabel(conflict.startPeriod, conflict.endPeriod)}.`
@@ -203,13 +158,6 @@ export default function RegisterPage() {
               </span>
             )}
           </p>
-          {semester?.registrationStart && (
-            <p className="hint">
-              Thời gian đăng ký: {formatDateTime(semester.registrationStart)}
-              {' → '}
-              {formatDateTime(semester.registrationEnd)}
-            </p>
-          )}
         </div>
         <div className="register-summary">
           <div><strong>{enrollments.length}</strong><span>lớp đã chọn</span></div>
@@ -236,8 +184,9 @@ export default function RegisterPage() {
           ) : (
             <div className="section-list">
               {filtered.map((course) => {
-                const enrolled = enrolledCourseIds.has(course.courseId)
+                const enrolled = course.enrolled === true
                 const full = (course.currentEnrollment ?? 0) >= (course.maxCapacity ?? 0)
+                const missing = course.missingPrerequisites || []
                 return (
                   <article className="section-card" key={course.id}>
                     <div className="section-top">
@@ -246,8 +195,8 @@ export default function RegisterPage() {
                           <strong>{course.courseCode}</strong>
                           <span className="badge gray">{course.credits} TC</span>
                           {enrolled && <span className="badge green">Đã đăng ký</span>}
-                          {course.inMajor === false && <span className="badge red">Ngoài ngành</span>}
-                          {course.missingPrerequisites.length > 0 && <span className="badge amber">Thiếu tiên quyết</span>}
+                          {course.majorCourse === false && <span className="badge red">Ngoài ngành</span>}
+                          {missing.length > 0 && <span className="badge amber">Thiếu tiên quyết</span>}
                           {full && <span className="badge red">Hết chỗ</span>}
                           {course.status !== 'open' && (
                             <span className="badge gray">
@@ -278,7 +227,7 @@ export default function RegisterPage() {
                       </div>
                     </div>
                     <div className="schedule-chips">
-                      {course.schedules.length === 0
+                      {(course.schedules || []).length === 0
                         ? <span className="muted">Chưa xếp lịch</span>
                         : course.schedules.map((item) => (
                           <span className="chip" key={item.id}>
@@ -287,9 +236,9 @@ export default function RegisterPage() {
                           </span>
                         ))}
                     </div>
-                    {course.missingPrerequisites.length > 0 && (
+                    {missing.length > 0 && (
                       <p className="hint text-danger">
-                        Cần đạt trước: {course.missingPrerequisites.map((item) => `${item.prerequisiteCourseCode} - ${item.prerequisiteCourseName}`).join(', ')}
+                        Cần đạt trước: {missing.join(', ')}
                       </p>
                     )}
                   </article>

@@ -31,10 +31,15 @@ export function AuthProvider({ children }) {
     return session
   }
 
+  /** Backend tra { accessToken, refreshToken, user }. */
   const login = async (username, password) => {
     const auth = await apiLogin(username, password)
-    localStorage.setItem(TOKEN_KEY, auth.token)
-    return saveUser(await apiMe())
+    const token = auth?.accessToken || auth?.token
+    if (!token) {
+      throw new Error('Backend không trả về token đăng nhập.')
+    }
+    localStorage.setItem(TOKEN_KEY, token)
+    return saveUser(auth.user || (await apiMe()))
   }
 
   /** Doc lai thong tin tai khoan, dung sau khi sua ho so. */

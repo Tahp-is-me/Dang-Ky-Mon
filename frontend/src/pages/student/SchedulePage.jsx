@@ -1,44 +1,35 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
-import { getEnrollments, getSectionSchedules } from '../../api/student.js'
+import { getSchedule } from '../../api/student.js'
 import { dayLabel, periodLabel, weekLabel } from '../../utils/format.js'
 
 const DAYS = [2, 3, 4, 5, 6, 7, 8]
 const PERIODS = Array.from({ length: 12 }, (_, index) => index + 1)
 
 export default function SchedulePage() {
-  const [enrollments, setEnrollments] = useState([])
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-
-    const load = async () => {
-      try {
-        const items = (await getEnrollments()) || []
-        // Backend chi co API lich hoc theo tung lop hoc phan.
-        const scheduleLists = await Promise.all(
-          items.map((item) => getSectionSchedules(item.sectionId).catch(() => []))
-        )
-        if (cancelled) return
-        setEnrollments(items)
-        setEvents(items.flatMap((item, index) => scheduleLists[index].map((schedule) => ({
-          ...schedule,
-          courseCode: item.courseCode,
-          courseName: item.courseName
-        }))))
-      } catch (err) {
+    getSchedule()
+      .then((items) => {
+        if (!cancelled) setEvents(items || [])
+      })
+      .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err))
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false)
-      }
-    }
-
-    load()
+      })
     return () => { cancelled = true }
   }, [])
+
+  const sectionCount = useMemo(
+    () => new Set(events.map((item) => item.sectionId)).size,
+    [events]
+  )
 
   const grid = useMemo(() => {
     const map = {}
@@ -58,7 +49,7 @@ export default function SchedulePage() {
         <div className="card-head">
           <div>
             <h2>Thời khóa biểu</h2>
-            <p className="muted">{enrollments.length} lớp · {events.length} buổi học</p>
+            <p className="muted">{sectionCount} lớp · {events.length} buổi học</p>
           </div>
           <span className="badge blue">Học kỳ hiện tại</span>
         </div>
