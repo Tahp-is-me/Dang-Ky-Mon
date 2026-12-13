@@ -77,6 +77,10 @@ public class UserService {
             throw new RuntimeException("Tên đăng nhập hoặc mật khẩu không chính xác");
         }
 
+        if (!"active".equalsIgnoreCase(user.getStatus())) {
+            throw new RuntimeException("Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động!");
+        }
+
         // 1. Sinh chuỗi JWT Token ở đây (dùng thư viện io.jsonwebtoken)
         String jwtToken = jwtUtils.generateJwtToken(user);
 
