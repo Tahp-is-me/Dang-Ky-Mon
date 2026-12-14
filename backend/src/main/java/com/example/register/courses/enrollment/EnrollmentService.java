@@ -200,17 +200,28 @@ public class EnrollmentService {
             """, studentId);
     }
 
-    // Tăng sĩ số khi đăng ký thành công.
+
+    // Tăng sĩ số khi đăng ký thành công, tự động đóng lớp nếu đầy chỗ.
     void increment(Long sectionId) {
-        int changed = jdbc.update("UPDATE sections SET current_enrollment = current_enrollment + 1 WHERE id = ? AND current_enrollment < max_capacity", sectionId);
-        if (changed != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "Lớp đã hết chỗ hoặc sĩ số không hợp lệ");
+        int changed = jdbc.update("""
+            UPDATE sections 
+            SET current_enrollment = current_enrollment + 1,
+                status = CASE WHEN current_enrollment + 1 >= max_capacity THEN 'closed' ELSE status END
+            WHERE id = ? AND current_enrollment < max_capacity AND status = 'open'
+            """, sectionId);
+        if (changed != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "Lớp đã hết chỗ hoặc đã đóng đăng ký");
     }
 
-    // Giảm sĩ số khi hủy đăng ký.
-    void decrement(Long sectionId) {
-        int changed = jdbc.update("UPDATE sections SET current_enrollment = current_enrollment - 1 WHERE id = ? AND current_enrollment > 0", sectionId);
-        if (changed != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "Sĩ số lớp không hợp lệ");
-    }
+        // Giảm sĩ số khi hủy đăng ký, tự động mở lại lớp nếu trước đó bị đóng do đầy chỗ.
+        void decrement(Long sectionId) {
+            int changed = jdbc.update("""
+            UPDATE sections 
+            SET current_enrollment = current_enrollment - 1,
+                status = CASE WHEN status = 'closed' AND current_enrollment - 1 < max_capacity THEN 'open' ELSE status END
+            WHERE id = ? AND current_enrollment > 0
+            """, sectionId);
+            if (changed != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "Sĩ số lớp không hợp lệ");
+        }
 
     private boolean exists(String sql, Object... args) {
         Long count = jdbc.queryForObject(sql, Long.class, args);

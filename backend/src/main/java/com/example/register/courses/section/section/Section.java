@@ -47,4 +47,18 @@ public class Section {
     @Column(name = "is_public", nullable = false)
     @Builder.Default
     private Integer isPublic = 1;
+
+    // Thêm vào bên trong class Section.java
+    public void syncStatusWithCapacity() {
+        if ("cancelled".equalsIgnoreCase(this.status)) {
+            return; // Lớp đã hủy thì giữ nguyên cancelled
+        }
+        if (this.currentEnrollment != null && this.maxCapacity != null) {
+            if (this.currentEnrollment >= this.maxCapacity) {
+                this.status = "closed";
+            } else if ("closed".equalsIgnoreCase(this.status) && this.currentEnrollment < this.maxCapacity) {
+                this.status = "open";
+            }
+        }
+    }
 }

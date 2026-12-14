@@ -344,6 +344,7 @@ public class SectionService {
         section.setLecturer(lecturer);
         section.setMaxCapacity(request.getMaxCapacity());
         section.setStatus(newStatus);
+        section.syncStatusWithCapacity();
 
         return mapToDTO(sectionRepository.save(section));
     }
