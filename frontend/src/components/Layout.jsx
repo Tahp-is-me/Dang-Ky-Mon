@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 const studentMenu = [
   { to: '/student/profile', label: 'Hồ sơ cá nhân', icon: '👤' },
   { to: '/student/register', label: 'Đăng ký môn học', icon: '📝' },
+  { to: '/student/prerequisites', label: 'Môn học tiên quyết', icon: '📚' },
   { to: '/student/schedule', label: 'Lịch học', icon: '📅' },
   { to: '/student/results', label: 'Kết quả học tập', icon: '📊' }
 ]

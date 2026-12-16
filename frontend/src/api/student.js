@@ -24,3 +24,4 @@ export const registerSection = (sectionId) =>
 export const cancelEnrollment = (enrollmentId) => client.delete(`/student/enrollments/${enrollmentId}`).then((r) => r.data)
 export const getSchedule = () => client.get('/student/schedule').then((r) => r.data)
 export const getResults = () => client.get('/student/results').then((r) => r.data)
+export const getPrerequisites = () => client.get('/student/prerequisites').then((r) => r.data)

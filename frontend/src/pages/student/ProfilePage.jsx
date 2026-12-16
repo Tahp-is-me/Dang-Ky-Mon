@@ -1,18 +1,26 @@
 import { useEffect, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
-import { changePassword, getProfile, updateProfile } from '../../api/student.js'
+import {
+  changePassword,
+  getEnrollments,
+  getProfile,
+  getResults,
+  updateProfile
+} from '../../api/student.js'
 import Modal from '../../components/Modal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { academicStatusLabel } from '../../utils/format.js'
+import { academicStatusLabel, accountStatusInfo, calcGpa } from '../../utils/format.js'
 
 const PHONE_PATTERN = /^0\d{9}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const EMPTY_SUMMARY = { gpa: null, passedCredits: 0, debtCount: 0 }
+const EMPTY_SUMMARY = { gpa: null, earnedCredits: 0, totalCredits: 0, debtCount: 0 }
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth()
   const [profile, setProfile] = useState(null)
+  const [results, setResults] = useState([])
+  const [enrollments, setEnrollments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -28,8 +36,15 @@ export default function ProfilePage() {
     setLoading(true)
     setError('')
     try {
-      const data = await getProfile()
+      // Lay cung API voi 3 module kia de so lieu o ho so khop voi Dang ky, Lich hoc, Ket qua.
+      const [data, resultData, myEnrollments] = await Promise.all([
+        getProfile(),
+        getResults(),
+        getEnrollments()
+      ])
       setProfile(data)
+      setResults(resultData?.results || [])
+      setEnrollments(myEnrollments || [])
       setEditForm({
         fullName: data.fullName || '',
         email: data.email || '',
@@ -127,6 +142,18 @@ export default function ProfilePage() {
   const hasSemester = Boolean(profile.activeSemesterId)
   const open = profile.registrationOpen === true
   const summary = { ...EMPTY_SUMMARY, ...(profile.summary || {}) }
+  // Tinh tu cung du lieu voi trang Ket qua, Dang ky, Lich hoc de cac trang khop nhau.
+  const studiedCredits = results.reduce((sum, item) => sum + (item.credits || 0), 0)
+  const earnedCredits = results
+    .filter((item) => item.status === 'passed')
+    .reduce((sum, item) => sum + (item.credits || 0), 0)
+  const scoredCount = results.length
+  const debtCount = results
+    .filter((item) => item.status === 'failed' || item.status === 'debt').length
+  // Tinh GPA tu ket qua (chi tinh mon da co diem) de khop voi trang Ket qua.
+  const gpa = calcGpa(results) ?? summary.gpa
+  const registeredCount = enrollments.length
+  const accountStatus = accountStatusInfo(profile.status)
 
   return (
     <div className="stack">
@@ -152,22 +179,31 @@ export default function ProfilePage() {
             <div><dt>Số điện thoại</dt><dd>{profile.phone || 'Chưa cập nhật'}</dd></div>
             <div>
               <dt>Trạng thái tài khoản</dt>
-              <dd>{profile.status === 'active' ? 'Đang hoạt động' : profile.status}</dd>
+              <dd>
+                <span className={`badge ${accountStatus.tone}`}>{accountStatus.label}</span>
+              </dd>
             </div>
             <div>
               <dt>Học kỳ hiện tại</dt>
               <dd>
-                {hasSemester ? profile.activeSemesterName : 'Chưa kích hoạt'}
-                {hasSemester && (
-                  <span className={`badge ml-8 ${open ? 'green' : 'red'}`}>
-                    {open ? 'Đang mở đăng ký' : 'Đóng đăng ký'}
-                  </span>
+                {hasSemester ? (
+                  <>
+                    {profile.activeSemesterName}
+                    <span className={`badge ml-8 ${open ? 'green' : 'red'}`}>
+                      {open ? 'Đang mở đăng ký' : 'Đóng đăng ký'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Chưa có học kỳ nào được kích hoạt
+                    <span className="badge ml-8 amber">Chưa kích hoạt</span>
+                  </>
                 )}
               </dd>
             </div>
             <div>
               <dt>Lớp đã đăng ký</dt>
-              <dd>{profile.registeredCount ?? 0} lớp</dd>
+              <dd>{registeredCount} lớp</dd>
             </div>
           </dl>
 
@@ -184,22 +220,22 @@ export default function ProfilePage() {
         <section className="stats-grid">
           <div className="stat card">
             <span>Điểm trung bình (GPA)</span>
-            <strong>{summary.gpa ?? '—'}</strong>
+            <strong>{gpa ?? '—'}</strong>
             <small>Hệ 10</small>
           </div>
           <div className="stat card">
             <span>Tín chỉ đã đạt</span>
-            <strong>{summary.earnedCredits ?? 0}</strong>
+            <strong>{earnedCredits}</strong>
             <small>tín chỉ</small>
           </div>
           <div className="stat card">
             <span>Môn đã có điểm</span>
-            <strong>{summary.totalCredits ?? 0}</strong>
-            <small>tín chỉ đã học</small>
+            <strong>{scoredCount}</strong>
+            <small>{studiedCredits} tín chỉ đã học</small>
           </div>
           <div className="stat card danger">
             <span>Môn nợ</span>
-            <strong>{summary.debtCount ?? 0}</strong>
+            <strong>{debtCount}</strong>
             <small>cần học lại</small>
           </div>
         </section>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
-import { getSchedule } from '../../api/student.js'
+import { getEnrollments, getProfile, getSchedule } from '../../api/student.js'
 import { dayLabel, periodLabel, weekLabel } from '../../utils/format.js'
 
 const DAYS = [2, 3, 4, 5, 6, 7, 8]
@@ -8,14 +8,19 @@ const PERIODS = Array.from({ length: 12 }, (_, index) => index + 1)
 
 export default function SchedulePage() {
   const [events, setEvents] = useState([])
+  const [profile, setProfile] = useState(null)
+  const [enrollments, setEnrollments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    getSchedule()
-      .then((items) => {
-        if (!cancelled) setEvents(items || [])
+    Promise.all([getSchedule(), getProfile(), getEnrollments()])
+      .then(([items, profileData, myEnrollments]) => {
+        if (cancelled) return
+        setEvents(items || [])
+        setProfile(profileData)
+        setEnrollments(myEnrollments || [])
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err))
@@ -26,10 +31,8 @@ export default function SchedulePage() {
     return () => { cancelled = true }
   }, [])
 
-  const sectionCount = useMemo(
-    () => new Set(events.map((item) => item.sectionId)).size,
-    [events]
-  )
+  // Dem so lop tu cung API dang ky de khop voi trang Ho so va Dang ky.
+  const sectionCount = enrollments.length
 
   const grid = useMemo(() => {
     const map = {}
@@ -43,15 +46,26 @@ export default function SchedulePage() {
   if (loading) return <div className="card">Đang tải lịch học...</div>
   if (error) return <div className="alert error">{error}</div>
 
+  // Lich hoc chi hien khi hoc ky da duoc kich hoat.
+  if (!profile?.activeSemesterId) {
+    return (
+      <div className="stack">
+        <div className="alert error">
+          Chưa có học kỳ nào được kích hoạt. Vui lòng chờ quản trị viên kích hoạt học kỳ để xem lịch học.
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="stack">
       <div className="card">
         <div className="card-head">
           <div>
             <h2>Thời khóa biểu</h2>
-            <p className="muted">{sectionCount} lớp · {events.length} buổi học</p>
+            <p className="muted">{sectionCount} lớp đã đăng ký · {events.length} buổi học</p>
           </div>
-          <span className="badge blue">Học kỳ hiện tại</span>
+          <span className="badge blue">{profile.activeSemesterName}</span>
         </div>
 
         {events.length === 0 ? (

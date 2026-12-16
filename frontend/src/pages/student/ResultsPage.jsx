@@ -38,7 +38,7 @@ export default function ResultsPage() {
       <div className="stats-grid four">
         <div className="stat card">
           <span>GPA hệ 10</span>
-          <strong>{summary.gpa ?? calcGpa(results) ?? '—'}</strong>
+          <strong>{calcGpa(results) ?? summary.gpa ?? '—'}</strong>
           <small>theo tín chỉ đã có điểm</small>
         </div>
         <div className="stat card">

@@ -60,18 +60,23 @@ export default function RegisterPage() {
     load()
   }, [])
 
-  // Lich cua cac lop da dang ky, dung de kiem tra trung lich.
+  // Lich cua cac lop sinh vien da dang ky that su (lay tu /student/enrollments).
+  // Khong lay tu courses.enrolled vi mot mon co nhieu lop mo cung luc.
   const registeredSchedules = useMemo(
-    () => courses
-      .filter((course) => course.enrolled)
-      .flatMap((course) => (course.schedules || []).map((schedule) => ({
-        ...schedule,
-        sectionCode: course.sectionCode
-      }))),
-    [courses]
+    () => enrollments.flatMap((item) => (item.schedules || []).map((schedule) => ({
+      ...schedule,
+      sectionCode: item.sectionCode
+    }))),
+    [enrollments]
   )
 
   const registrationOpen = semester?.registrationOpen === true
+  // Backend tra course.enrolled theo mon (da dang ky mon chua), con o day can biet
+  // dung lop nao sinh vien da chon de hien thi dung tren tung the lop.
+  const enrolledSectionIds = useMemo(
+    () => new Set(enrollments.map((item) => item.sectionId)),
+    [enrollments]
+  )
 
   /** Kiem tra tat ca rang buoc o Frontend truoc khi goi Backend. */
   const blockedReason = (course) => {
@@ -144,6 +149,11 @@ export default function RegisterPage() {
 
   return (
     <div className="stack">
+      {!semester && (
+        <div className="alert error">
+          Chưa có học kỳ nào được kích hoạt. Vui lòng chờ quản trị viên kích hoạt học kỳ để đăng ký môn.
+        </div>
+      )}
       {error && <div className="alert error">{error}</div>}
       {notice && <div className="alert success">{notice}</div>}
 
@@ -152,10 +162,12 @@ export default function RegisterPage() {
           <h2>Đăng ký môn học</h2>
           <p className="muted">
             {semester ? semester.semesterName : 'Chưa có học kỳ hiện hành'}
-            {semester && (
+            {semester ? (
               <span className={`badge ml-8 ${registrationOpen ? 'green' : 'red'}`}>
                 {registrationOpen ? 'Cổng đăng ký đang mở' : 'Cổng đăng ký đang đóng'}
               </span>
+            ) : (
+              <span className="badge ml-8 amber">Chưa kích hoạt học kỳ</span>
             )}
           </p>
         </div>
@@ -179,12 +191,13 @@ export default function RegisterPage() {
 
           {filtered.length === 0 ? (
             <p className="empty">
-              {semester ? 'Không có lớp học phần phù hợp.' : 'Chưa có học kỳ hiện hành nên chưa có lớp để đăng ký.'}
+              {semester ? 'Không có lớp học phần phù hợp.' : 'Chưa có học kỳ nào được kích hoạt nên chưa có lớp để đăng ký.'}
             </p>
           ) : (
             <div className="section-list">
               {filtered.map((course) => {
-                const enrolled = course.enrolled === true
+                const enrolled = enrolledSectionIds.has(course.id)
+                const courseEnrolled = course.enrolled === true
                 const full = (course.currentEnrollment ?? 0) >= (course.maxCapacity ?? 0)
                 const missing = course.missingPrerequisites || []
                 return (
@@ -195,9 +208,10 @@ export default function RegisterPage() {
                           <strong>{course.courseCode}</strong>
                           <span className="badge gray">{course.credits} TC</span>
                           {enrolled && <span className="badge green">Đã đăng ký</span>}
+                          {!enrolled && courseEnrolled && <span className="badge gray">Đã chọn lớp khác</span>}
                           {course.majorCourse === false && <span className="badge red">Ngoài ngành</span>}
-                          {missing.length > 0 && <span className="badge amber">Thiếu tiên quyết</span>}
-                          {full && <span className="badge red">Hết chỗ</span>}
+                          {!enrolled && missing.length > 0 && <span className="badge amber">Thiếu tiên quyết</span>}
+                          {!enrolled && full && <span className="badge red">Hết chỗ</span>}
                           {course.status !== 'open' && (
                             <span className="badge gray">
                               {sectionStatusLabel[course.status] || course.status}
@@ -219,10 +233,20 @@ export default function RegisterPage() {
                         <button
                           className="btn primary"
                           onClick={() => register(course)}
-                          disabled={pendingId === course.id || enrolled || !registrationOpen}
-                          title={enrolled ? 'Bạn đã đăng ký môn này' : ''}
+                          disabled={pendingId === course.id || courseEnrolled || !registrationOpen}
+                          title={enrolled
+                            ? 'Bạn đã đăng ký môn này'
+                            : courseEnrolled
+                              ? 'Bạn đã đăng ký một lớp khác của môn này'
+                              : ''}
                         >
-                          {pendingId === course.id ? 'Đang xử lý...' : enrolled ? 'Đã chọn' : 'Đăng ký'}
+                          {pendingId === course.id
+                            ? 'Đang xử lý...'
+                            : enrolled
+                              ? 'Đã chọn'
+                              : courseEnrolled
+                                ? 'Đã đăng ký'
+                                : 'Đăng ký'}
                         </button>
                       </div>
                     </div>
@@ -236,7 +260,7 @@ export default function RegisterPage() {
                           </span>
                         ))}
                     </div>
-                    {missing.length > 0 && (
+                    {!enrolled && missing.length > 0 && (
                       <p className="hint text-danger">
                         Cần đạt trước: {missing.join(', ')}
                       </p>

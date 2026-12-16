@@ -325,6 +325,14 @@ td strong { color: #1e293b; }
 .modal-head h3 { font-size: 16px; }
 .modal-body { padding: 12px 20px 8px; }
 
+/* ---------- MÔN TIÊN QUYẾT ---------- */
+.prereq-none { margin-top: 6px; font-size: 12px; }
+.prereq-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.prereq-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+}
+
 /* ---------- MÔN NỢ ---------- */
 .debt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .debt-list li {

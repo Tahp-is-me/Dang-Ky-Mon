@@ -48,6 +48,7 @@ client.interceptors.response.use(
 const BACKEND_MESSAGE_RULES = [
   [/ten dang nhap hoac mat khau khong dung/i, () => 'Tên đăng nhập hoặc mật khẩu không đúng.'],
   [/tai khoan da bi khoa.*/i, () => 'Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.'],
+  [/tai khoan chua duoc kich hoat/i, () => 'Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản trị viên.'],
   [/ban can dang nhap de tiep tuc/i, () => 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.'],
   [/ban khong co quyen thuc hien/i, () => 'Bạn không có quyền dùng chức năng này.'],
   [/ban chi duoc (cap nhat thong tin|doi mat khau) cua chinh minh/i, () => 'Bạn chỉ được thay đổi thông tin của chính mình.'],
@@ -105,6 +106,9 @@ export function getErrorMessage(error) {
   const url = error.config?.url || ''
   const matched = MESSAGE_BY_API.find(([path]) => url.includes(path))
   if (matched && (status === 400 || status === 409)) return matched[1]
+  if (status === 404 && url.includes('/student/prerequisites')) {
+    return 'Backend chưa có API xem môn học tiên quyết cho sinh viên.'
+  }
   return MESSAGE_BY_STATUS[status] || 'Có lỗi xảy ra'
 }
 

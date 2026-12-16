@@ -5,6 +5,18 @@ export const academicStatusLabel = {
   dropped: 'Đã thôi học'
 }
 
+/** active = dang hoc, cac trang thai khac (inactive/locked) = bao luu/thoi hoc. */
+export function accountStatusInfo(status) {
+  const key = String(status || '').trim().toLowerCase()
+  if (key === 'active') return { label: 'Đang học', tone: 'green' }
+  return { label: 'Bảo lưu/Thôi học', tone: 'red' }
+}
+
+export const courseTypeLabel = {
+  mandatory: 'Bắt buộc',
+  elective: 'Tự chọn'
+}
+
 export const resultStatusLabel = {
   passed: 'Đạt',
   failed: 'Không đạt',
