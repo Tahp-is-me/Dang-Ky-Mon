@@ -27,23 +27,27 @@ export default function ResultsPage() {
   if (error) return <div className="alert error">{error}</div>
   if (!data) return null
 
-  // Backend tra { results, summary: { gpa, totalCredits, earnedCredits, debtCount, debtCourses } }.
-  const summary = data.summary || {}
+  // Backend tra { results, passedCredits, debtCount, debtCourses }.
   const results = data.results || []
-  const debtCourses = summary.debtCourses || []
+  const debtCourses = data.debtCourses || []
   const studiedCredits = results.reduce((sum, item) => sum + (item.credits || 0), 0)
+  const earnedCredits = data.passedCredits
+    ?? results
+      .filter((item) => item.status === 'passed')
+      .reduce((sum, item) => sum + (item.credits || 0), 0)
+  const debtCount = data.debtCount ?? debtCourses.length
 
   return (
     <div className="stack">
       <div className="stats-grid four">
         <div className="stat card">
           <span>GPA hệ 10</span>
-          <strong>{calcGpa(results) ?? summary.gpa ?? '—'}</strong>
+          <strong>{calcGpa(results) ?? '—'}</strong>
           <small>theo tín chỉ đã có điểm</small>
         </div>
         <div className="stat card">
           <span>Tín chỉ đã đạt</span>
-          <strong>{summary.earnedCredits ?? 0}</strong>
+          <strong>{earnedCredits}</strong>
         </div>
         <div className="stat card">
           <span>Tín chỉ đã học</span>
@@ -51,7 +55,7 @@ export default function ResultsPage() {
         </div>
         <div className="stat card danger">
           <span>Số môn nợ</span>
-          <strong>{summary.debtCount ?? 0}</strong>
+          <strong>{debtCount}</strong>
         </div>
       </div>
 

@@ -2,14 +2,21 @@ import { useEffect, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
 import {
   cancelEnrollment,
+  getActiveSemester,
+  getCoursePrerequisites,
   getEnrollments,
+  getMajorByCode,
+  getMajorCourses,
   getProfile,
+  getResults,
+  getSectionSchedules,
   getSections,
   registerSection
 } from '../../api/student.js'
 import {
   dayLabel,
   enrollmentStatusLabel,
+  isRegistrationOpen,
   overlaps,
   periodLabel,
   sectionStatusLabel,
@@ -17,8 +24,8 @@ import {
 } from '../../utils/format.js'
 
 /**
- * Backend da tinh san cho tung lop: lich hoc (schedules), mon thuoc nganh (majorCourse),
- * mon tien quyet con thieu (missingPrerequisites), da dang ky chua (enrolled).
+ * Backend tra danh sach lop, lich tung lop, mon thuoc nganh, mon tien quyet va ket qua.
+ * FE ghep cac du lieu nay de kiem tra dieu kien truoc khi goi API dang ky.
  */
 export default function RegisterPage() {
   const [courses, setCourses] = useState([])
@@ -34,21 +41,64 @@ export default function RegisterPage() {
     setLoading(true)
     setError('')
     try {
-      const profile = await getProfile()
-      const activeSemester = profile.activeSemesterId
-        ? {
-          id: profile.activeSemesterId,
-          semesterName: profile.activeSemesterName,
-          registrationOpen: profile.registrationOpen === true
-        }
-        : null
-      const [sections, myEnrollments] = await Promise.all([
-        activeSemester ? getSections(activeSemester.id) : Promise.resolve([]),
+      const [profile, activeSemester, resultData, myEnrollments] = await Promise.all([
+        getProfile(),
+        getActiveSemester(),
+        getResults(),
         getEnrollments()
       ])
+      const sectionsRaw = activeSemester ? await getSections(activeSemester.id) : []
+      const major = profile.majorCode ? await getMajorByCode(profile.majorCode) : null
+      const majorCourses = major ? await getMajorCourses(major.id) : []
+      const majorCourseIds = new Set(majorCourses.map((item) => item.course.id))
+
+      const passedCourseIds = new Set(
+        (resultData?.results || [])
+          .filter((item) => item.status === 'passed')
+          .map((item) => item.courseId)
+      )
+      const courseIds = [...new Set(sectionsRaw.map((section) => section.courseId))]
+      const prereqEntries = await Promise.all(
+        courseIds.map(async (courseId) => {
+          const list = await getCoursePrerequisites(courseId)
+          const missing = (list || [])
+            .filter((item) => !passedCourseIds.has(item.prerequisiteCourseId))
+            .map((item) => item.prerequisiteCourseCode)
+          return [courseId, missing]
+        })
+      )
+      const missingByCourse = new Map(prereqEntries)
+
+      const sectionIds = [...new Set([
+        ...sectionsRaw.map((section) => section.id),
+        ...(myEnrollments || []).map((item) => item.sectionId)
+      ])]
+      const scheduleEntries = await Promise.all(
+        sectionIds.map(async (sectionId) => [
+          sectionId,
+          await getSectionSchedules(sectionId)
+        ])
+      )
+      const schedulesBySection = new Map(scheduleEntries)
+
+      const enrolledCourseIds = new Set((myEnrollments || []).map((item) => item.courseId))
+      const coursesData = sectionsRaw
+        .filter((section) => section.isPublic === 1)
+        .map((section) => ({
+          ...section,
+          schedules: schedulesBySection.get(section.id) || [],
+          majorCourse: majorCourseIds.has(section.courseId),
+          missingPrerequisites: missingByCourse.get(section.courseId) || [],
+          enrolled: enrolledCourseIds.has(section.courseId)
+        }))
+      const enrollmentsData = (myEnrollments || []).map((item) => ({
+        ...item,
+        schedules: schedulesBySection.get(item.sectionId) || []
+      }))
+
       setSemester(activeSemester)
-      setCourses((sections || []).filter((section) => section.isPublic === 1))
-      setEnrollments(myEnrollments || [])
+      setCourses(coursesData)
+      setEnrollments(enrollmentsData)
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -60,17 +110,18 @@ export default function RegisterPage() {
     load()
   }, [])
 
-  // Lich cua cac lop sinh vien da dang ky that su (lay tu /student/enrollments).
-  // Khong lay tu courses.enrolled vi mot mon co nhieu lop mo cung luc.
+  // Lich cua cac lop sinh vien da dang ky that su (chi tinh lop dang registered).
   const registeredSchedules = useMemo(
-    () => enrollments.flatMap((item) => (item.schedules || []).map((schedule) => ({
-      ...schedule,
-      sectionCode: item.sectionCode
-    }))),
+    () => enrollments
+      .filter((item) => item.status === 'registered')
+      .flatMap((item) => (item.schedules || []).map((schedule) => ({
+        ...schedule,
+        sectionCode: item.sectionCode
+      }))),
     [enrollments]
   )
 
-  const registrationOpen = semester?.registrationOpen === true
+  const registrationOpen = isRegistrationOpen(semester)
   // Backend tra course.enrolled theo mon (da dang ky mon chua), con o day can biet
   // dung lop nao sinh vien da chon de hien thi dung tren tung the lop.
   const enrolledSectionIds = useMemo(
@@ -294,8 +345,10 @@ export default function RegisterPage() {
                   <button
                     className="btn danger sm"
                     onClick={() => cancel(item)}
-                    disabled={!registrationOpen}
-                    title={registrationOpen ? '' : 'Học kỳ đã đóng cổng đăng ký'}
+                    disabled={!registrationOpen || item.status !== 'registered'}
+                    title={item.status !== 'registered'
+                      ? 'Lớp đã hoàn thành, không thể hủy'
+                      : registrationOpen ? '' : 'Học kỳ đã đóng cổng đăng ký'}
                   >
                     Hủy
                   </button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
 import {
   changePassword,
+  getActiveSemester,
   getEnrollments,
   getProfile,
   getResults,
@@ -9,16 +10,15 @@ import {
 } from '../../api/student.js'
 import Modal from '../../components/Modal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { academicStatusLabel, accountStatusInfo, calcGpa } from '../../utils/format.js'
+import { academicStatusInfo, calcGpa, isRegistrationOpen } from '../../utils/format.js'
 
 const PHONE_PATTERN = /^0\d{9}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const EMPTY_SUMMARY = { gpa: null, earnedCredits: 0, totalCredits: 0, debtCount: 0 }
-
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth()
+  const { refreshUser } = useAuth()
   const [profile, setProfile] = useState(null)
+  const [semester, setSemester] = useState(null)
   const [results, setResults] = useState([])
   const [enrollments, setEnrollments] = useState([])
   const [loading, setLoading] = useState(true)
@@ -37,12 +37,14 @@ export default function ProfilePage() {
     setError('')
     try {
       // Lay cung API voi 3 module kia de so lieu o ho so khop voi Dang ky, Lich hoc, Ket qua.
-      const [data, resultData, myEnrollments] = await Promise.all([
+      const [data, resultData, myEnrollments, activeSemester] = await Promise.all([
         getProfile(),
         getResults(),
-        getEnrollments()
+        getEnrollments(),
+        getActiveSemester()
       ])
       setProfile(data)
+      setSemester(activeSemester)
       setResults(resultData?.results || [])
       setEnrollments(myEnrollments || [])
       setEditForm({
@@ -66,9 +68,6 @@ export default function ProfilePage() {
     setter(true)
   }
 
-  // Backend doi duong dan thanh /auth/profile/{id} va /auth/change-password/{id}.
-  const userId = profile?.userId ?? user?.id
-
   const saveProfile = async (event) => {
     event.preventDefault()
     setFormError('')
@@ -87,7 +86,7 @@ export default function ProfilePage() {
     }
     setSaving(true)
     try {
-      await updateProfile(userId, {
+      await updateProfile({
         fullName: editForm.fullName.trim(),
         email: editForm.email.trim(),
         phone: editForm.phone.trim()
@@ -120,7 +119,7 @@ export default function ProfilePage() {
     }
     setSaving(true)
     try {
-      await changePassword(userId, {
+      await changePassword({
         oldPassword: passwordForm.oldPassword,
         newPassword: passwordForm.newPassword
       })
@@ -138,10 +137,9 @@ export default function ProfilePage() {
   if (error) return <div className="alert error">{error}</div>
   if (!profile) return null
 
-  // Backend tra thang hoc ky hien tai trong ho so sinh vien.
-  const hasSemester = Boolean(profile.activeSemesterId)
-  const open = profile.registrationOpen === true
-  const summary = { ...EMPTY_SUMMARY, ...(profile.summary || {}) }
+  // Hoc ky hien tai la hoc ky co is_active = 1 trong bang semesters.
+  const hasSemester = Boolean(semester)
+  const open = isRegistrationOpen(semester)
   // Tinh tu cung du lieu voi trang Ket qua, Dang ky, Lich hoc de cac trang khop nhau.
   const studiedCredits = results.reduce((sum, item) => sum + (item.credits || 0), 0)
   const earnedCredits = results
@@ -151,9 +149,10 @@ export default function ProfilePage() {
   const debtCount = results
     .filter((item) => item.status === 'failed' || item.status === 'debt').length
   // Tinh GPA tu ket qua (chi tinh mon da co diem) de khop voi trang Ket qua.
-  const gpa = calcGpa(results) ?? summary.gpa
+  const gpa = calcGpa(results)
   const registeredCount = enrollments.length
-  const accountStatus = accountStatusInfo(profile.status)
+  // Trang thai lay theo academic_status: studying/reserved/graduated/dropped.
+  const statusInfo = academicStatusInfo(profile.academicStatus)
 
   return (
     <div className="stack">
@@ -166,9 +165,7 @@ export default function ProfilePage() {
             <div>
               <h2>{profile.fullName}</h2>
               <p className="muted">{profile.studentCode} · {profile.majorName}</p>
-              <span className="badge blue">
-                {academicStatusLabel[profile.academicStatus] || profile.academicStatus}
-              </span>
+              <span className={`badge ${statusInfo.tone}`}>{statusInfo.label}</span>
             </div>
           </div>
 
@@ -180,7 +177,7 @@ export default function ProfilePage() {
             <div>
               <dt>Trạng thái tài khoản</dt>
               <dd>
-                <span className={`badge ${accountStatus.tone}`}>{accountStatus.label}</span>
+                <span className={`badge ${statusInfo.tone}`}>{statusInfo.label}</span>
               </dd>
             </div>
             <div>
@@ -188,7 +185,7 @@ export default function ProfilePage() {
               <dd>
                 {hasSemester ? (
                   <>
-                    {profile.activeSemesterName}
+                    {semester.semesterName}
                     <span className={`badge ml-8 ${open ? 'green' : 'red'}`}>
                       {open ? 'Đang mở đăng ký' : 'Đóng đăng ký'}
                     </span>

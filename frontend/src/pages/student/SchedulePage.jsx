@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getErrorMessage } from '../../api/client.js'
-import { getEnrollments, getProfile, getSchedule } from '../../api/student.js'
+import {
+  getActiveSemester,
+  getEnrollments,
+  getSectionSchedules
+} from '../../api/student.js'
 import { dayLabel, periodLabel, weekLabel } from '../../utils/format.js'
 
 const DAYS = [2, 3, 4, 5, 6, 7, 8]
@@ -8,26 +12,46 @@ const PERIODS = Array.from({ length: 12 }, (_, index) => index + 1)
 
 export default function SchedulePage() {
   const [events, setEvents] = useState([])
-  const [profile, setProfile] = useState(null)
+  const [semester, setSemester] = useState(null)
   const [enrollments, setEnrollments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getSchedule(), getProfile(), getEnrollments()])
-      .then(([items, profileData, myEnrollments]) => {
+    const load = async () => {
+      try {
+        const [activeSemester, myEnrollments] = await Promise.all([
+          getActiveSemester(),
+          getEnrollments()
+        ])
+        const scheduleEntries = await Promise.all(
+          (myEnrollments || []).map(async (item) => [
+            item.id,
+            await getSectionSchedules(item.sectionId)
+          ])
+        )
+        const schedulesByEnrollment = new Map(scheduleEntries)
+        const items = (myEnrollments || []).flatMap((item) =>
+          (schedulesByEnrollment.get(item.id) || []).map((schedule) => ({
+            ...schedule,
+            courseCode: item.courseCode,
+            courseName: item.courseName,
+            sectionCode: schedule.sectionCode || item.sectionCode,
+            sectionId: item.sectionId
+          }))
+        )
         if (cancelled) return
-        setEvents(items || [])
-        setProfile(profileData)
+        setSemester(activeSemester)
         setEnrollments(myEnrollments || [])
-      })
-      .catch((err) => {
+        setEvents(items)
+      } catch (err) {
         if (!cancelled) setError(getErrorMessage(err))
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    }
+    load()
     return () => { cancelled = true }
   }, [])
 
@@ -46,8 +70,8 @@ export default function SchedulePage() {
   if (loading) return <div className="card">Đang tải lịch học...</div>
   if (error) return <div className="alert error">{error}</div>
 
-  // Lich hoc chi hien khi hoc ky da duoc kich hoat.
-  if (!profile?.activeSemesterId) {
+  // Lich hoc chi hien khi hoc ky da duoc kich hoạt (is_active = 1).
+  if (!semester) {
     return (
       <div className="stack">
         <div className="alert error">
@@ -65,7 +89,7 @@ export default function SchedulePage() {
             <h2>Thời khóa biểu</h2>
             <p className="muted">{sectionCount} lớp đã đăng ký · {events.length} buổi học</p>
           </div>
-          <span className="badge blue">{profile.activeSemesterName}</span>
+          <span className="badge blue">{semester.semesterName}</span>
         </div>
 
         {events.length === 0 ? (

@@ -1,15 +1,24 @@
 export const academicStatusLabel = {
   studying: 'Đang học',
   reserved: 'Bảo lưu',
-  graduated: 'Đã tốt nghiệp',
-  dropped: 'Đã thôi học'
+  graduated: 'Tốt nghiệp',
+  dropped: 'Thôi học'
 }
 
-/** active = dang hoc, cac trang thai khac (inactive/locked) = bao luu/thoi hoc. */
-export function accountStatusInfo(status) {
+const ACADEMIC_STATUS_TONE = {
+  studying: 'green',
+  reserved: 'amber',
+  graduated: 'blue',
+  dropped: 'red'
+}
+
+/** Trang thai tai khoan/hoc tap lay theo academic_status cua sinh vien. */
+export function academicStatusInfo(status) {
   const key = String(status || '').trim().toLowerCase()
-  if (key === 'active') return { label: 'Đang học', tone: 'green' }
-  return { label: 'Bảo lưu/Thôi học', tone: 'red' }
+  if (academicStatusLabel[key]) {
+    return { label: academicStatusLabel[key], tone: ACADEMIC_STATUS_TONE[key] }
+  }
+  return { label: 'Chưa cập nhật', tone: 'gray' }
 }
 
 export const courseTypeLabel = {
