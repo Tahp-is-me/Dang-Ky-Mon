@@ -14,6 +14,27 @@ export default function LoginPage() {
     return <Navigate to="/student/profile" replace />
   }
 
+  // Khong chan tai khoan admin: cho phep dang nhap, chi khong vao trang sinh vien.
+  if (user) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <h2>Đăng nhập thành công</h2>
+          <p className="muted">
+            Xin chào {user.fullName || user.username} ({user.role})
+          </p>
+          <div className="alert">
+            Tài khoản {user.role} đã được mở khóa đăng nhập. Giao diện quản trị
+            chưa có trong phần này, hãy dùng trang quản trị của nhóm.
+          </div>
+          <button type="button" className="btn ghost block" onClick={logout}>
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   const submit = async (event) => {
     event.preventDefault()
     setError('')
@@ -31,13 +52,9 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const logged = await login(form.username.trim(), form.password)
-      if (logged.role !== 'student') {
-        // Trang nay chi danh cho sinh vien; tai khoan admin dung giao dien quan tri.
-        logout()
-        setError('Tài khoản này không phải tài khoản sinh viên.')
-        return
+      if (logged.role === 'student') {
+        navigate('/student/profile', { replace: true })
       }
-      navigate('/student/profile', { replace: true })
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
