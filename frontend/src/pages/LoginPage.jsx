@@ -25,6 +25,27 @@ export default function LoginPage() {
     return <Navigate to="/admin" replace />
   }
 
+  // Khong chan tai khoan admin: cho phep dang nhap, chi khong vao trang sinh vien.
+  if (user) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <h2>Đăng nhập thành công</h2>
+          <p className="muted">
+            Xin chào {user.fullName || user.username} ({user.role})
+          </p>
+          <div className="alert">
+            Tài khoản {user.role} đã được mở khóa đăng nhập. Giao diện quản trị
+            chưa có trong phần này, hãy dùng trang quản trị của nhóm.
+          </div>
+          <button type="button" className="btn ghost block" onClick={logout}>
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   const submit = async (event) => {
     event.preventDefault()
     setError('')
