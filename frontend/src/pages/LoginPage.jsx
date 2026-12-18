@@ -1,17 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getErrorMessage } from '../api/client.js'
+
+const NOTICE_KEY = 'admin_login_notice'
 
 export default function LoginPage() {
   const { user, login, logout } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', password: '' })
-  const [error, setError] = useState('')
+  // Câu thông báo do adminClient để lại khi phiên hết hạn hoặc không có quyền.
+  const [error, setError] = useState(() => sessionStorage.getItem(NOTICE_KEY) || '')
   const [loading, setLoading] = useState(false)
 
+  useEffect(() => {
+    sessionStorage.removeItem(NOTICE_KEY)
+  }, [])
+
+  // Đã đăng nhập thì đi tiếp đúng khu theo vai trò.
   if (user && user.role === 'student') {
     return <Navigate to="/student/profile" replace />
+  }
+  if (user && user.role === 'admin') {
+    return <Navigate to="/admin" replace />
   }
 
   const submit = async (event) => {
@@ -31,13 +42,18 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const logged = await login(form.username.trim(), form.password)
-      if (logged.role !== 'student') {
-        // Trang nay chi danh cho sinh vien; tai khoan admin dung giao dien quan tri.
-        logout()
-        setError('Tài khoản này không phải tài khoản sinh viên.')
+      if (logged.role === 'admin') {
+        navigate('/admin', { replace: true })
         return
       }
-      navigate('/student/profile', { replace: true })
+      if (logged.role === 'student') {
+        navigate('/student/profile', { replace: true })
+        return
+      }
+      // Vai trò khác: không cho vào khu nào.
+      logout()
+      setError('Tài khoản này không có quyền truy cập hệ thống.')
+      return
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
