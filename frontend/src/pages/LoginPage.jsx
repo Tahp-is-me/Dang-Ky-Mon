@@ -87,15 +87,6 @@ export default function LoginPage() {
       <div className="login-hero">
         <div className="hero-badge">Học viện Công nghệ Bưu chính Viễn thông</div>
         <h1>Hệ thống đăng ký môn học theo tín chỉ</h1>
-        <p>
-          Sinh viên đăng nhập để xem hồ sơ, đăng ký lớp học phần, theo dõi lịch học
-          và kết quả học tập.
-        </p>
-        <ul className="hero-list">
-          <li>✔ Kiểm tra trùng lịch theo thứ, tiết và tuần học</li>
-          <li>✔ Chặn đăng ký khi chưa đạt môn tiên quyết</li>
-          <li>✔ Kiểm tra sĩ số lớp trước khi gửi đăng ký</li>
-        </ul>
       </div>
 
       <div className="login-card">

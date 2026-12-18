@@ -193,7 +193,7 @@ CREATE TABLE `majors` (
 
 LOCK TABLES `majors` WRITE;
 /*!40000 ALTER TABLE `majors` DISABLE KEYS */;
-INSERT INTO `majors` VALUES (1,'CNTT','Công nghệ thông tin CLC','Chương trình nâng cao',NULL),(2,'KHMT','Khoa học máy tính','Chương trình đại trà',1),(3,'HTTT','Hệ thống thông tin',NULL,1),(4,'KTPM','Kỹ thuật phần mềm','Chương trình đại trà',1),(5,'MMT','Mạng máy tính và truyền thông dữ liệu',NULL,1),(6,'TTNT','Trí tuệ nhân tạo','Chương trình mới',1),(7,'DPT','Công nghệ đa phương tiện',NULL,1),(8,'TMDT','Thương mại điện tử',NULL,1),(9,'VT','Điện tử viễn thông','Chương trình đại trà',1),(10,'ATTT','An toàn thông tin','Ngành ẩn để test is_public = 0',0);
+INSERT INTO `majors` VALUES (1,'CNTT','Công nghệ thông tin CLC','Chương trình nâng cao',1),(2,'KHMT','Khoa học máy tính','Chương trình đại trà',1),(3,'HTTT','Hệ thống thông tin','Chương trình đại trà',1),(4,'KTPM','Kỹ thuật phần mềm','Chương trình đại trà',1),(5,'MMT','Mạng máy tính và truyền thông dữ liệu','Chương trình đại trà',1),(6,'TTNT','Trí tuệ nhân tạo','Chương trình mới',1),(7,'DPT','Công nghệ đa phương tiện','Chương trình đại trà',1),(8,'TMDT','Thương mại điện tử','Chương trình đại trà',1),(9,'VT','Điện tử viễn thông','Chương trình đại trà',1),(10,'ATTT','An toàn thông tin','Ngành ẩn để test is_public = 0',0);
 /*!40000 ALTER TABLE `majors` ENABLE KEYS */;
 UNLOCK TABLES;
 
