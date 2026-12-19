@@ -79,4 +79,10 @@ public class SemesterController {
     public ResponseEntity<?> toggleSemesterPublicStatus(@PathVariable Long id) {
         return ResponseEntity.ok(semesterService.toggleSemesterPublicStatus(id));
     }
+
+    // 10. Bật / tắt cổng đăng ký học phần (isRegistrationOpen: 1 <-> 0)
+    @PatchMapping("/{id}/toggle-registration")
+    public ResponseEntity<?> toggleRegistrationStatus(@PathVariable Long id) {
+        return ResponseEntity.ok(semesterService.toggleRegistrationStatus(id));
+    }
 }

@@ -67,6 +67,7 @@ public class SemesterService {
                 .registrationEnd(request.getRegistrationEnd())
                 .isActive(activeFlag)
                 .isPublic(1) // Mặc định hiển thị khi tạo mới
+                .isRegistrationOpen(0) // Mặc định đóng cổng đăng ký đến khi Admin bật
                 .build();
 
         return semesterRepository.save(semester);
@@ -77,7 +78,7 @@ public class SemesterService {
         return semesterRepository.findAllByOrderByStartDateDesc();
     }
 
-    // Lấy danh sách học kỳ chưa bị xóa mềm (isPublic = 1) - bạn thêm hàm này vào SemesterRepository nhé
+    // Lấy danh sách học kỳ chưa bị xóa mềm (isPublic = 1)
     public List<Semester> getPublicSemesters() {
         return semesterRepository.findByIsPublicOrderByStartDateDesc(1);
     }
@@ -104,30 +105,42 @@ public class SemesterService {
             throw new RuntimeException("Lỗi: Mã học kỳ mới đã tồn tại!");
         }
 
+        LocalDateTime newRegStart = request.getRegistrationStart() != null
+                ? request.getRegistrationStart()
+                : semester.getRegistrationStart();
+        LocalDateTime newRegEnd = request.getRegistrationEnd() != null
+                ? request.getRegistrationEnd()
+                : semester.getRegistrationEnd();
+
         validateSemesterDates(
                 request.getStartDate(),
                 request.getEndDate(),
-                request.getRegistrationStart(),
-                request.getRegistrationEnd()
+                newRegStart,
+                newRegEnd
         );
 
-        if (request.getIsActive() != null && request.getIsActive() == 1 && semester.getIsActive() != 1) {
+        if (request.getIsActive() != null && request.getIsActive() == 1 && !Integer.valueOf(1).equals(semester.getIsActive())) {
             // Không cho phép kích hoạt học kỳ đang bị ẩn (xóa mềm)
-            if (semester.getIsPublic() != null && semester.getIsPublic() == 0) {
+            if (Integer.valueOf(0).equals(semester.getIsPublic())) {
                 throw new RuntimeException("Lỗi: Học kỳ này đang bị ẩn, vui lòng khôi phục trước khi kích hoạt!");
             }
             semesterRepository.deactivateAllSemesters();
             semester.setIsActive(1);
+            semester.setIsRegistrationOpen(0);
         } else if (request.getIsActive() != null) {
-            semester.setIsActive(request.getIsActive() == 1 ? 1 : 0);
+            int activeFlag = request.getIsActive() == 1 ? 1 : 0;
+            semester.setIsActive(activeFlag);
+            if (activeFlag == 0) {
+                semester.setIsRegistrationOpen(0);
+            }
         }
 
         semester.setSemesterCode(request.getSemesterCode());
         semester.setSemesterName(request.getSemesterName());
         semester.setStartDate(request.getStartDate());
         semester.setEndDate(request.getEndDate());
-        semester.setRegistrationStart(request.getRegistrationStart());
-        semester.setRegistrationEnd(request.getRegistrationEnd());
+        semester.setRegistrationStart(newRegStart);
+        semester.setRegistrationEnd(newRegEnd);
 
         return semesterRepository.save(semester);
     }
@@ -150,15 +163,16 @@ public class SemesterService {
         return semesterRepository.save(semester);
     }
 
-    // 7. Kích hoạt 1 học kỳ làm học kỳ hiện hành (tắt các học kỳ khác)
+    // 7. Kích hoạt 1 học kỳ làm học kỳ hiện hành (tắt các học kỳ khác + đóng đăng ký kỳ cũ)
     @Transactional
     public Semester activateSemester(Long id) {
         Semester semester = getSemesterById(id);
-        if (semester.getIsPublic() != null && semester.getIsPublic() == 0) {
+        if (Integer.valueOf(0).equals(semester.getIsPublic())) {
             throw new RuntimeException("Lỗi: Không thể kích hoạt học kỳ đang bị ẩn (xóa mềm)!");
         }
         semesterRepository.deactivateAllSemesters();
         semester.setIsActive(1);
+        semester.setIsRegistrationOpen(0);
         return semesterRepository.save(semester);
     }
 
@@ -166,10 +180,11 @@ public class SemesterService {
     @Transactional
     public void deleteSemester(Long id) {
         Semester semester = getSemesterById(id);
-        if (semester.getIsActive() == 1) {
+        if (Integer.valueOf(1).equals(semester.getIsActive())) {
             throw new RuntimeException("Lỗi: Không thể xóa học kỳ đang được kích hoạt (isActive = 1)!");
         }
         semester.setIsPublic(0);
+        semester.setIsRegistrationOpen(0);
         semesterRepository.save(semester);
     }
 
@@ -177,11 +192,32 @@ public class SemesterService {
     @Transactional
     public Semester toggleSemesterPublicStatus(Long id) {
         Semester semester = getSemesterById(id);
-        if (semester.getIsActive() == 1 && semester.getIsPublic() == 1) {
+        if (Integer.valueOf(1).equals(semester.getIsActive()) && Integer.valueOf(1).equals(semester.getIsPublic())) {
             throw new RuntimeException("Lỗi: Không thể ẩn học kỳ đang được kích hoạt!");
         }
-        int newStatus = (semester.getIsPublic() != null && semester.getIsPublic() == 1) ? 0 : 1;
+        int newStatus = Integer.valueOf(1).equals(semester.getIsPublic()) ? 0 : 1;
         semester.setIsPublic(newStatus);
+        if (newStatus == 0) {
+            semester.setIsRegistrationOpen(0);
+        }
+        return semesterRepository.save(semester);
+    }
+
+    // 10. Bật / tắt trạng thái mở đăng ký học phần (isRegistrationOpen: 1 <-> 0)
+    @Transactional
+    public Semester toggleRegistrationStatus(Long id) {
+        Semester semester = getSemesterById(id);
+
+        if (Integer.valueOf(0).equals(semester.getIsPublic())) {
+            throw new RuntimeException("Lỗi: Học kỳ đang bị ẩn, không thể mở/đóng đăng ký!");
+        }
+
+        if (!Integer.valueOf(1).equals(semester.getIsActive())) {
+            throw new RuntimeException("Lỗi: Chỉ có thể mở cổng đăng ký cho học kỳ đang được kích hoạt (isActive = 1)!");
+        }
+
+        int newStatus = Integer.valueOf(1).equals(semester.getIsRegistrationOpen()) ? 0 : 1;
+        semester.setIsRegistrationOpen(newStatus);
         return semesterRepository.save(semester);
     }
 }

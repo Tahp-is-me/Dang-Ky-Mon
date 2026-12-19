@@ -44,12 +44,13 @@ public class Semester {
     @Column(name = "is_public", nullable = false)
     private Integer isPublic = 1;
 
+    @Builder.Default
+    @Column(name = "is_registration_open", nullable = false)
+    private Integer isRegistrationOpen = 0;
+
     @Transient
-    public boolean isRegistrationOpen() {
-        if (isActive == null || isActive != 1 || registrationStart == null || registrationEnd == null) {
-            return false;
-        }
-        LocalDateTime now = LocalDateTime.now();
-        return !now.isBefore(registrationStart) && !now.isAfter(registrationEnd);
+    public boolean isRegistrationOpenNow() {
+        return isActive != null && isActive == 1
+                && isRegistrationOpen != null && isRegistrationOpen == 1;
     }
 }

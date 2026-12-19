@@ -19,7 +19,7 @@ public interface SemesterRepository extends JpaRepository<Semester, Long> {
 
     List<Semester> findByIsPublicOrderByStartDateDesc(Integer isPublic);
 
-    @Modifying
-    @Query("UPDATE Semester s SET s.isActive = 0 WHERE s.isActive = 1")
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Semester s SET s.isActive = 0, s.isRegistrationOpen = 0 WHERE s.isActive = 1 OR s.isRegistrationOpen = 1")
     void deactivateAllSemesters();
 }
