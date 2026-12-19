@@ -66,7 +66,7 @@ CREATE TABLE `courses` (
   `is_public` int NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `course_code` (`course_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -75,7 +75,7 @@ CREATE TABLE `courses` (
 
 LOCK TABLES `courses` WRITE;
 /*!40000 ALTER TABLE `courses` DISABLE KEYS */;
-INSERT INTO `courses` VALUES (1,'INT001','Lap trinh C/C++',3,'Mon hoc nhap mon lap trinh',1),(2,'INT1306','Cấu trúc dữ liệu và giải thuật',3,NULL,1),(3,'INT1307','Cơ sở dữ liệu',3,'Thiết kế và truy vấn cơ sở dữ liệu quan hệ',1),(4,'INT1308','Lập trình hướng đối tượng',3,'Lập trình OOP với Java',1),(5,'INT1309','Mạng máy tính',3,NULL,1),(6,'INT1310','Hệ điều hành',3,'Quản lý tiến trình, bộ nhớ, tệp tin',1),(7,'MAT1101','Giải tích 1',4,'Môn 4 tín chỉ để test credits',1),(8,'INT1311','Kỹ thuật phần mềm',3,NULL,1),(9,'INT1312','Trí tuệ nhân tạo',3,'Nhập môn AI',1),(10,'INT9999','Môn học ẩn',2,'Môn để test is_public = 0',0);
+INSERT INTO `courses` VALUES (1,'INT001','Lap trinh C/C++',3,'Mon hoc nhap mon lap trinh',1),(2,'INT1306','Cấu trúc dữ liệu và giải thuật',3,NULL,1),(3,'INT1307','Cơ sở dữ liệu',3,'Thiết kế và truy vấn cơ sở dữ liệu quan hệ',1),(4,'INT1308','Lập trình hướng đối tượng',3,'Lập trình OOP với Java',1),(5,'INT1309','Mạng máy tính',3,NULL,1),(6,'INT1310','Hệ điều hành',3,'Quản lý tiến trình, bộ nhớ, tệp tin',1),(7,'MAT1101','Giải tích 1',4,'Môn 4 tín chỉ để test credits',1),(8,'INT1311','Kỹ thuật phần mềm',3,NULL,1),(9,'INT1312','Trí tuệ nhân tạo',3,'Nhập môn AI',1),(10,'INT9999','Môn học ẩn',2,'Môn để test is_public = 0',0),(11,'CRS001','Tiếng Anh Course 1',3,'',1),(12,'CRS002','Tiếng Anh Course 2',3,'',1),(13,'CRS003','Tiếng Anh Course 3',3,'',1);
 /*!40000 ALTER TABLE `courses` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -97,7 +97,7 @@ CREATE TABLE `enrollments` (
   KEY `section_id` (`section_id`),
   CONSTRAINT `enrollments_ibfk_1` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`),
   CONSTRAINT `enrollments_ibfk_2` FOREIGN KEY (`section_id`) REFERENCES `sections` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -106,7 +106,7 @@ CREATE TABLE `enrollments` (
 
 LOCK TABLES `enrollments` WRITE;
 /*!40000 ALTER TABLE `enrollments` DISABLE KEYS */;
-INSERT INTO `enrollments` VALUES (1,1,3,'2026-08-26 01:00:00','registered'),(2,1,6,'2026-08-26 01:05:00','registered'),(3,2,7,'2026-08-27 02:10:00','completed'),(4,3,7,'2026-08-27 02:20:00','completed'),(5,3,4,'2026-08-27 02:30:00','registered'),(6,4,5,'2026-08-28 03:00:00','registered'),(7,4,3,'2026-08-28 03:05:00','completed'),(8,1,9,'2026-02-03 01:00:00','completed'),(9,3,9,'2026-02-03 01:20:00','completed'),(10,4,10,'2025-08-30 01:30:00','completed');
+INSERT INTO `enrollments` VALUES (1,1,3,'2026-08-26 01:00:00','registered'),(2,1,6,'2026-08-26 01:05:00','cancelled'),(3,2,7,'2026-08-27 02:10:00','completed'),(4,3,7,'2026-08-27 02:20:00','completed'),(5,3,4,'2026-08-27 02:30:00','registered'),(6,4,5,'2026-08-28 03:00:00','registered'),(7,4,3,'2026-08-28 03:05:00','completed'),(8,1,9,'2026-02-03 01:00:00','completed'),(9,3,9,'2026-02-03 01:20:00','completed'),(10,4,10,'2025-08-30 01:30:00','completed'),(11,1,10,'2026-12-18 18:46:22','cancelled');
 /*!40000 ALTER TABLE `enrollments` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -126,7 +126,7 @@ CREATE TABLE `lecturers` (
   `is_public` int NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `lecturer_code` (`lecturer_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -135,7 +135,7 @@ CREATE TABLE `lecturers` (
 
 LOCK TABLES `lecturers` WRITE;
 /*!40000 ALTER TABLE `lecturers` DISABLE KEYS */;
-INSERT INTO `lecturers` VALUES (1,'GV001','Nguyen Van A','nguyenvana@gmail.com','Cong nghe thong tin',1),(2,'GV002','Trần Thị B','tranthib@gmail.com','Công nghệ thông tin',1),(3,'GV003','Lê Văn C','levanc@gmail.com','Công nghệ thông tin',1),(4,'GV004','Phạm Thị D',NULL,'Mạng máy tính và truyền thông dữ liệu',1),(5,'GV005','Hoàng Văn E','hoangvane@gmail.com','Công nghệ thông tin',1),(6,'GV006','Vũ Thị F','vuthif@gmail.com','Trí tuệ nhân tạo',1),(7,'GV007','Đặng Văn G','dangvang@gmail.com','Hệ thống thông tin',1),(8,'GV008','Bùi Thị H','buithih@gmail.com','Khoa học máy tính',1),(9,'GV009','Ngô Văn I',NULL,'Điện tử viễn thông',1),(10,'GV010','Đỗ Thị K','dothik@gmail.com','Điện tử viễn thông',0);
+INSERT INTO `lecturers` VALUES (1,'GV001','Nguyen Van A','nguyenvana@gmail.com','Cong nghe thong tin',1),(2,'GV002','Trần Thị B','tranthib@gmail.com','Công nghệ thông tin',1),(3,'GV003','Lê Văn C','levanc@gmail.com','Công nghệ thông tin',1),(4,'GV004','Phạm Thị D',NULL,'Mạng máy tính và truyền thông dữ liệu',1),(5,'GV005','Hoàng Văn E','hoangvane@gmail.com','Công nghệ thông tin',1),(6,'GV006','Vũ Thị F','vuthif@gmail.com','Trí tuệ nhân tạo',1),(7,'GV007','Đặng Văn G','dangvang@gmail.com','Hệ thống thông tin',1),(8,'GV008','Bùi Thị H','buithih@gmail.com','Khoa học máy tính',1),(9,'GV009','Ngô Văn I',NULL,'Điện tử viễn thông',1),(10,'GV010','Đỗ Thị K','dothik@gmail.com','Điện tử viễn thông',0),(11,'GV011','Cao Thị Khoa','khoa@gmail.com','Tiếng Anh',1),(12,'GV012','Trương Mỹ Lan','mylan@gmail.com','Văn Phòng',1);
 /*!40000 ALTER TABLE `lecturers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -165,7 +165,7 @@ CREATE TABLE `major_courses` (
 
 LOCK TABLES `major_courses` WRITE;
 /*!40000 ALTER TABLE `major_courses` DISABLE KEYS */;
-INSERT INTO `major_courses` VALUES (1,1,1,'mandatory'),(2,1,2,'mandatory'),(3,1,3,'mandatory'),(4,1,4,'mandatory'),(5,1,5,'elective'),(6,1,6,'elective'),(7,2,1,'mandatory'),(8,2,7,'mandatory'),(9,3,3,'mandatory'),(10,4,8,'mandatory');
+INSERT INTO `major_courses` VALUES (1,1,1,'mandatory'),(2,1,2,'mandatory'),(3,1,3,'mandatory'),(4,1,4,'mandatory'),(5,1,5,'mandatory'),(6,1,6,'mandatory'),(7,2,1,'mandatory'),(8,2,7,'mandatory'),(9,3,3,'mandatory'),(10,4,8,'mandatory');
 /*!40000 ALTER TABLE `major_courses` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -184,7 +184,7 @@ CREATE TABLE `majors` (
   `is_public` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `major_code` (`major_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -193,7 +193,7 @@ CREATE TABLE `majors` (
 
 LOCK TABLES `majors` WRITE;
 /*!40000 ALTER TABLE `majors` DISABLE KEYS */;
-INSERT INTO `majors` VALUES (1,'CNTT','Công nghệ thông tin CLC','Chương trình nâng cao',1),(2,'KHMT','Khoa học máy tính','Chương trình đại trà',1),(3,'HTTT','Hệ thống thông tin','Chương trình đại trà',1),(4,'KTPM','Kỹ thuật phần mềm','Chương trình đại trà',1),(5,'MMT','Mạng máy tính và truyền thông dữ liệu','Chương trình đại trà',1),(6,'TTNT','Trí tuệ nhân tạo','Chương trình mới',1),(7,'DPT','Công nghệ đa phương tiện','Chương trình đại trà',1),(8,'TMDT','Thương mại điện tử','Chương trình đại trà',1),(9,'VT','Điện tử viễn thông','Chương trình đại trà',1),(10,'ATTT','An toàn thông tin','Ngành ẩn để test is_public = 0',0);
+INSERT INTO `majors` VALUES (1,'CNTT','Công nghệ thông tin CLC','Chương trình nâng cao',1),(2,'KHMT','Khoa học máy tính','Chương trình đại trà',1),(3,'HTTT','Hệ thống thông tin',NULL,1),(4,'KTPM','Kỹ thuật phần mềm','Chương trình đại trà',1),(5,'MMT','Mạng máy tính và truyền thông dữ liệu',NULL,1),(6,'TTNT','Trí tuệ nhân tạo','Chương trình mới',1),(7,'DPT','Công nghệ đa phương tiện',NULL,1),(8,'TMDT','Thương mại điện tử',NULL,1),(9,'VT','Điện tử viễn thông','Chương trình đại trà',1),(10,'ATTT','An toàn thông tin','',1),(11,'TA001','Tiếng Anh','',0);
 /*!40000 ALTER TABLE `majors` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -213,7 +213,7 @@ CREATE TABLE `prerequisites` (
   KEY `prerequisite_course_id` (`prerequisite_course_id`),
   CONSTRAINT `prerequisites_ibfk_1` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`),
   CONSTRAINT `prerequisites_ibfk_2` FOREIGN KEY (`prerequisite_course_id`) REFERENCES `courses` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -222,7 +222,7 @@ CREATE TABLE `prerequisites` (
 
 LOCK TABLES `prerequisites` WRITE;
 /*!40000 ALTER TABLE `prerequisites` DISABLE KEYS */;
-INSERT INTO `prerequisites` VALUES (2,2,1),(3,3,1),(4,3,2),(5,4,1),(6,6,2),(7,8,3),(8,8,4),(9,9,2),(10,9,7),(11,10,1);
+INSERT INTO `prerequisites` VALUES (12,12,11),(13,13,12);
 /*!40000 ALTER TABLE `prerequisites` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -316,7 +316,7 @@ CREATE TABLE `sections` (
   CONSTRAINT `sections_ibfk_1` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`),
   CONSTRAINT `sections_ibfk_2` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`),
   CONSTRAINT `sections_ibfk_3` FOREIGN KEY (`lecturer_id`) REFERENCES `lecturers` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -325,7 +325,7 @@ CREATE TABLE `sections` (
 
 LOCK TABLES `sections` WRITE;
 /*!40000 ALTER TABLE `sections` DISABLE KEYS */;
-INSERT INTO `sections` VALUES (1,'INT1306-01',2,1,1,50,0,'open',1),(2,'INT001-01',1,1,1,60,0,'open',1),(3,'INT1307-01',3,1,2,40,1,'open',1),(4,'INT1308-01',4,1,3,40,1,'open',1),(5,'INT1309-01',5,1,4,2,1,'open',1),(6,'MAT1101-01',7,1,3,2,1,'open',1),(7,'INT1307-02',3,1,5,2,2,'closed',1),(8,'INT1310-01',6,1,1,40,0,'open',1),(9,'INT001-P01',1,1,1,60,2,'open',1),(10,'INT1306-P01',2,1,2,50,1,'open',1);
+INSERT INTO `sections` VALUES (1,'INT1306-01',2,1,1,50,0,'open',1),(2,'INT001-01',1,1,1,60,0,'open',1),(3,'INT1307-01',3,1,2,40,1,'open',1),(4,'INT1308-01',4,1,3,40,1,'open',1),(5,'INT1309-01',5,1,4,2,1,'open',1),(6,'MAT1101-01',7,1,3,2,0,'open',1),(7,'INT1307-02',3,1,5,2,2,'closed',1),(8,'INT1310-01',6,1,1,40,0,'open',1),(9,'INT001-P01',1,1,1,60,2,'open',1),(10,'INT1306-P01',2,1,2,50,1,'open',1),(11,'BAS001',11,1,11,40,0,'open',1);
 /*!40000 ALTER TABLE `sections` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -382,7 +382,7 @@ CREATE TABLE `students` (
   KEY `major_id` (`major_id`),
   CONSTRAINT `students_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `students_ibfk_2` FOREIGN KEY (`major_id`) REFERENCES `majors` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -391,7 +391,7 @@ CREATE TABLE `students` (
 
 LOCK TABLES `students` WRITE;
 /*!40000 ALTER TABLE `students` DISABLE KEYS */;
-INSERT INTO `students` VALUES (1,3,'SV2026001',1,'studying',1),(2,4,'SV2026002',1,'studying',1),(3,5,'SV2026003',1,'reserved',1),(4,6,'SV2026004',2,'studying',1);
+INSERT INTO `students` VALUES (1,3,'SV2026001',1,'studying',1),(2,4,'SV2026002',1,'studying',1),(3,5,'SV2026003',1,'studying',1),(4,6,'SV2026004',2,'studying',1),(5,7,'SV2026005',6,'studying',1);
 /*!40000 ALTER TABLE `students` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -420,7 +420,7 @@ CREATE TABLE `users` (
   UNIQUE KEY `username` (`username`),
   UNIQUE KEY `phone` (`phone`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -429,7 +429,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'admin001','$2a$10$BLL/8BJPen/lFsCzr4HQg.LWg3vUFcESzdQ0o9M/0PR9b0F5/deyO','Nguyen Van Khang','quantrivien001@gmail.com','0912345678','admin','active',1,'2026-11-02 07:42:11','32beb9fb-9ee1-42f1-8a5f-92eb29891133','2026-11-09 07:42:11','2026-11-02 07:14:21'),(2,'student001','$2a$10$hJpt78.nJEVmVwveSDlKSu3S3Xc16tiHOKaYTW8rUnfbnH8PMax2a','Trần Thị Bình','tranbinh001@gmail.com','0991237866','student','locked',1,'2026-11-02 07:48:35','e5fba17d-fcd7-49ac-b6eb-6f3e52116df4','2026-11-09 07:48:35','2026-11-02 07:38:57'),(3,'SV2026001','$2a$10$Ep7JbQQoinruJHe0EboO3esPUQBDHYMRmm20rISsSaiA2NTJE4ayq','Nguyen Van Tuan','nguyenvantuan@gmail.com','0912355678','student','active',1,NULL,NULL,NULL,'2026-11-05 01:22:57'),(4,'SV2026002','$2a$10$1Cb8qLrR6kkq4MfNYfLDgO3oZJk8L7xAtVOQ0EVmDBVpxKiyQGNda','Nguyễn Văn Test','sv202602@example.com','0987654321','student','locked',1,NULL,NULL,NULL,'2026-12-11 23:54:52'),(5,'SV2026003','$2a$10$y9ReB/ZnQEt/FrTZSNom.OV6pHuQ2cL4FN.CazM.tXB7Pe.YdXBIi','Lê Minh Cường','leminhcuong@gmail.com','0901000004','student','active',1,NULL,NULL,NULL,'2026-12-10 01:00:00'),(6,'SV2026004','$2a$10$y9ReB/ZnQEt/FrTZSNom.OV6pHuQ2cL4FN.CazM.tXB7Pe.YdXBIi','Phạm Thu Hà','phamthuha@gmail.com','0901000005','student','active',1,NULL,NULL,NULL,'2026-12-10 01:05:00');
+INSERT INTO `users` VALUES (1,'admin001','$2a$10$BLL/8BJPen/lFsCzr4HQg.LWg3vUFcESzdQ0o9M/0PR9b0F5/deyO','Nguyen Van Khang','quantrivien001@gmail.com','0912345678','admin','active',1,'2026-11-02 07:42:11','32beb9fb-9ee1-42f1-8a5f-92eb29891133','2026-11-09 07:42:11','2026-11-02 07:14:21'),(2,'student001','$2a$10$hJpt78.nJEVmVwveSDlKSu3S3Xc16tiHOKaYTW8rUnfbnH8PMax2a','Trần Thị Bình','tranbinh001@gmail.com','0991237866','student','locked',1,'2026-11-02 07:48:35','e5fba17d-fcd7-49ac-b6eb-6f3e52116df4','2026-11-09 07:48:35','2026-11-02 07:38:57'),(3,'SV2026001','$2a$10$Ep7JbQQoinruJHe0EboO3esPUQBDHYMRmm20rISsSaiA2NTJE4ayq','Nguyen Van Tuan','nguyenvantuan@gmail.com','0912355678','student','active',1,NULL,NULL,NULL,'2026-11-05 01:22:57'),(4,'SV2026002','$2a$10$1Cb8qLrR6kkq4MfNYfLDgO3oZJk8L7xAtVOQ0EVmDBVpxKiyQGNda','Nguyễn Văn Test','sv202602@example.com','0987654321','student','active',1,NULL,NULL,NULL,'2026-12-11 23:54:52'),(5,'SV2026003','$2a$10$y9ReB/ZnQEt/FrTZSNom.OV6pHuQ2cL4FN.CazM.tXB7Pe.YdXBIi','Lê Minh Cường','leminhcuong@gmail.com','0901000004','student','active',1,NULL,NULL,NULL,'2026-12-10 01:00:00'),(6,'SV2026004','$2a$10$y9ReB/ZnQEt/FrTZSNom.OV6pHuQ2cL4FN.CazM.tXB7Pe.YdXBIi','Phạm Thu Hà','phamthuha@gmail.com','0901000005','student','active',1,NULL,NULL,NULL,'2026-12-10 01:05:00'),(7,'SV2026005','$2a$10$8VWmkVndnVwQX.yhbwLbTeCld1BUoFlt/tQQduDjl4SHjKTZSok8a','Bùi Văn Cơ','buivanco@gmail.com','0999222333','student','active',1,NULL,NULL,NULL,'2026-12-18 10:27:49');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -442,4 +442,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-16 15:08:25
+-- Dump completed on 2026-12-19  9:13:08
